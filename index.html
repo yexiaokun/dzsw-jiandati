@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电子商务复习工具 - 简答题专项</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', 'Microsoft YaHei', sans-serif; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-20 text-slate-900">
+
+    <!-- Header -->
+    <header class="bg-white border-b sticky top-0 z-20 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                <span class="text-orange-600">📝</span> 简答题·深度复习
+            </h1>
+            <div class="flex items-center gap-4">
+                <span id="progress-text" class="text-sm font-bold text-orange-600 bg-orange-50 px-3 py-1 rounded-full whitespace-nowrap">1 / 30</span>
+                <div class="w-24 bg-slate-200 h-1.5 rounded-full overflow-hidden hidden sm:block">
+                    <div id="progress-bar" class="bg-orange-500 h-full transition-all duration-300" style="width: 3.3%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 mt-8">
+        
+        <!-- Jump Control -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border mb-6 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <label for="jump-input" class="text-sm font-medium text-slate-500">快速跳转:</label>
+                <input type="number" id="jump-input" min="1" max="30" class="w-20 px-3 py-1.5 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" placeholder="1-30">
+                <button onclick="jumpToQuestion()" class="bg-slate-800 text-white px-4 py-1.5 rounded-lg hover:bg-slate-700 font-bold text-sm transition active:scale-95">确定</button>
+            </div>
+            <div class="text-xs text-slate-400 font-medium italic">提示：简答题请注意分条列项作答</div>
+        </div>
+
+        <!-- Question Card -->
+        <div id="question-container" class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-10 fade-in">
+            
+            <div class="mb-8">
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="bg-orange-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Short Answer</span>
+                    <span class="text-slate-300 font-bold text-sm">NO. <span id="current-id">1</span></span>
+                </div>
+                
+                <h2 id="question-title" class="text-2xl sm:text-3xl font-black text-slate-800 leading-tight">
+                    正在加载题目内容...
+                </h2>
+            </div>
+
+            <!-- Writing Area -->
+            <div id="input-area" class="space-y-4">
+                <div class="flex justify-between items-end">
+                    <label class="block text-xs font-black text-slate-400 uppercase tracking-[0.2em]">你的答案要点 / Draft</label>
+                    <span id="char-count" class="text-[10px] text-slate-300">0 字</span>
+                </div>
+                <textarea id="user-input" 
+                    class="w-full p-6 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-orange-500 focus:bg-white text-lg font-medium transition-all shadow-inner min-h-[200px]" 
+                    placeholder="请在此列出该题的答案要点..."
+                    oninput="updateCharCount()"></textarea>
+                
+                <button id="submit-btn" onclick="submitAnswer()" class="w-full bg-orange-600 text-white py-4 rounded-xl font-black text-xl hover:bg-orange-700 transition-all shadow-lg active:scale-[0.98]">
+                    提交并核对要点
+                </button>
+            </div>
+
+            <!-- Comparison Area (Hidden initially) -->
+            <div id="result-area" class="mt-10 hidden border-t border-slate-100 pt-10">
+                <div class="space-y-6">
+                    <!-- User Answer Display -->
+                    <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                        <h4 class="text-xs font-black text-slate-400 mb-3 uppercase tracking-widest">你的回答要点</h4>
+                        <p id="user-answer-display" class="text-slate-600 leading-relaxed italic whitespace-pre-wrap">-- 未填写 --</p>
+                    </div>
+
+                    <!-- Standard Answer Display -->
+                    <div class="bg-slate-900 p-8 rounded-2xl text-white shadow-2xl relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-6 opacity-5">
+                            <svg class="w-24 h-24" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                        </div>
+                        <h4 class="text-xs font-black text-orange-400 mb-4 uppercase tracking-[0.3em]">官方标准答案要点</h4>
+                        <div id="standard-answer-display" class="text-lg sm:text-xl font-bold leading-relaxed text-slate-200 space-y-2">
+                            <!-- Answer will be injected -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 p-5 bg-orange-50 rounded-2xl border border-orange-100 text-orange-800 text-sm font-medium flex items-start gap-3">
+                    <span class="text-2xl mt-[-4px]">📌</span>
+                    <p>简答题评分建议：核对标准答案中的<strong>核心关键词</strong>。如果你的回答涵盖了大部分要点，即可认为通过该题。</p>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <div class="mt-12 flex items-center justify-between gap-4">
+                <button onclick="prevQuestion()" class="flex-1 sm:flex-none px-8 py-4 rounded-xl border-2 border-slate-200 text-slate-500 font-bold hover:bg-slate-50 transition-all">
+                    上一题
+                </button>
+                <button onclick="nextQuestion()" class="flex-1 sm:flex-none px-8 py-4 rounded-xl bg-slate-900 text-white font-bold hover:bg-black transition-all shadow-lg">
+                    下一题
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const shortAnswerData = [
+            {q: "简述网络营销的职能。", a: "信息发布、网址推广、网上调研、网络品牌、销售渠道、销售促进、顾客关系、顾客服务。"},
+            {q: "简述Web服务器向浏览器提供服务的大致过程。", a: "1. 浏览器发出请求；<br>2. WEB服务器接收请求；<br>3. 分析请求：如果是客户端脚本就直接传给浏览器；如果是服务器端脚本则在服务器执行；<br>4. 将执行的结果传给浏览器。"},
+            {q: "所谓的三网合一指的是什么?", a: "是指现有的传统电信网络、计算机网络以及广播电视网络相互融合，逐渐形成一个统一的网络系统。"},
+            {q: "支付网关的主要功能是什么？", a: "1. 通信功能：将Internet传送的数据包解密并按银行协议重新打包；<br>2. 协议转换：接收银行内部回传消息并转为Internet格式；<br>3. 加解密功能：保护银行内部网络安全。"},
+            {q: "海尔集团经历了哪些战略发展阶段？", a: "1. 名牌战略阶段（1984-1991）：打造高质量冰箱；<br>2. 多元化战略阶段（1991-1998）：扩展到多品类家电；<br>3. 国际化战略阶段（1998-2005）：海外建立工业园；<br>4. 全球化品牌阶段（2006-2012）：本地化设计/制造/营销；<br>5. 网络化战略阶段（2012-2019）：转型为创客孵化平台。"},
+            {q: "CERNET是指什么？它的中心节点分别是什么？", a: "指中国教育和科研计算机网；中心节点包括清华大学、北京大学、北京邮电大学、上海交通大学、西安交通大学、东南大学、电子科技大学、华南理工大学、华中科技大学、东北大学等10所高校。"},
+            {q: "简述客户端脚本与服务器端脚本的区别。", a: "运行目的地不同：客户端脚本运行在客户端浏览器（如JavaScript）；服务器端脚本运行在服务器上（如PHP, JSP），处理完后将结果传回。"},
+            {q: "简述Tomcat的目录结构。", a: "Tomcat一级子目录主要有：bin（可执行文件）、conf（配置文件）、lib（类库）、webapps（项目目录）、work（编译后的Servlet）、logs（日志）等。"},
+            {q: "对称密钥体制的优缺点是什么？", a: "优点：设计精巧，实现容易，使用方便，加密解密速度快。<br>缺点：密钥分配困难，密钥保存量多，难以进行身份认定。"},
+            {q: "Servlet与JSP的区别和各自的优势是什么？", a: "区别：Servlet以Java类形式体现，擅长逻辑处理；JSP以脚本语言形式体现，本质也是Servlet，擅长展示和交互。<br>优势：Servlet适合复杂逻辑；JSP适合快速开发动态页面。"},
+            {q: "简述设计SET的主要目的。", a: "保证支付信息的机密、支付过程的完整、商户和持卡人的合法身份，以及操作的不可抵赖性（可操作性）。"},
+            {q: "简述建立电子商务网站的基本过程。", a: "申请域名、申请空间、建立网站框架、制作首页、建立链接、网页测试与发布。"},
+            {q: "简述JavaServlet与JavaApplet的区别。", a: "Servlet运行在服务器端，基于Java技术扩展Web服务器功能；Applet运行在浏览器端，嵌入在HTML语言中执行。"},
+            {q: "请列举一些常用的Web数据库访问技术。", a: "CGI；ASP；PHP；JSP；.NET。"},
+            {q: "非对称密钥体制的优缺点是什么？", a: "优点：密钥分配简单，密钥保存量少，可以实现身份识别。<br>缺点：密钥产生难，运算速度慢。"},
+            {q: "简述信息安全方面的问题及相应解决方法。", a: "1. 数据泄露/篡改：解决方法为加密数据；<br>2. 冒名发送/抵赖：解决方法为身份验证；<br>3. 未经授权访问：解决方法为防火墙、专用网络。"},
+            {q: "简述SET中的核心技术。", a: "公开密钥加密、电子数字签名、电子信封、电子安全证书等。"},
+            {q: "简述电子商务与传统商务的区别。", a: "1. 交易虚拟化；<br>2. 交易成本低；<br>3. 交易效率高；<br>4. 交易透明化；<br>5. 遵循法律法规有所不同。"},
+            {q: "阿里巴巴的成功分析有哪些？", a: "1. 核心业务准确确定；<br>2. 精心设计网站；<br>3. 营销策略多样性；<br>4. 开拓国内外市场；<br>5. 业务不断创新。"},
+            {q: "简述JSP的执行过程。", a: "1. 客户端发送请求；<br>2. 容器检索页面，若是首次请求则翻译为Java源程序（Servlet）；<br>3. 编译Java源程序为字节码（.class）；<br>4. 加载并执行Servlet；<br>5. 发送响应内容回客户端。"},
+            {q: "简述常用信息保密技术。", a: "对称加密、非对称加密、电子签名、身份认证、防火墙、专用网络等。"},
+            {q: "受SET保护的结算交易的工作流程是怎样的？", a: "1. 购物者选购并传输加密信息；<br>2. 商家将交易转至结算卡处理中心；<br>3. 结算中心请求发卡行批准；<br>4. 商家收到批准通知，金额划出；<br>5. 商家送货并结算。"},
+            {q: "JavaWeb服务器涉及的主要技术包括哪些方面？", a: "Servlet、JSP、JavaBean、XML、JDBC和TagLib等。"},
+            {q: "JSP的特点是什么？", a: "1. 内容生成和显示相分离；<br>2. 强调可重用的组件；<br>3. 采用标识简化页面开发。"},
+            {q: "简述电子商务的安全技术。", a: "数据安全保证（数据加密）、交易安全保证、支付安全保证。"},
+            {q: "简述数字签名需要保证哪几点。", a: "1. 接收者能核实发送者签名；<br>2. 发送者事后不能抵赖；<br>3. 接收者和第三者不能伪造签名。"},
+            {q: "构成EDI系统的要素是什么？", a: "EDI软件、硬件、通信网络以及数据标准化。"},
+            {q: "为什么数字签名能够验证信息的完整性？", a: "通过摘要信息加密传送。接收者用公钥解密摘要，并对原文生成新摘要对比，若一致则说明未被修改。"},
+            {q: "简述前端常用框架。", a: "jQuery、Bootstrap、React、Vue、Angular。"},
+            {q: "JSP的运行机制是怎样的？", a: "1. 解析JSP文件并转为Servlet；<br>2. 编译Servlet；<br>3. 初始化（jspInit）；<br>4. 执行（_jspService）；<br>5. 清理（jspDestroy）。"}
+        ];
+
+        let currentIdx = 0;
+        let submitted = false;
+
+        const el = {
+            container: document.getElementById('question-container'),
+            title: document.getElementById('question-title'),
+            input: document.getElementById('user-input'),
+            resultArea: document.getElementById('result-area'),
+            userDisplay: document.getElementById('user-answer-display'),
+            standardDisplay: document.getElementById('standard-answer-display'),
+            progText: document.getElementById('progress-text'),
+            progBar: document.getElementById('progress-bar'),
+            jump: document.getElementById('jump-input'),
+            id: document.getElementById('current-id'),
+            submitBtn: document.getElementById('submit-btn'),
+            charCount: document.getElementById('char-count')
+        };
+
+        function render() {
+            const data = shortAnswerData[currentIdx];
+            submitted = false;
+            
+            el.container.classList.remove('fade-in');
+            void el.container.offsetWidth;
+            el.container.classList.add('fade-in');
+
+            el.id.innerText = currentIdx + 1;
+            el.title.innerText = data.q;
+            el.input.value = '';
+            el.resultArea.classList.add('hidden');
+            el.submitBtn.innerText = "提交并核对要点";
+            el.submitBtn.classList.replace('bg-slate-500', 'bg-orange-600');
+            el.charCount.innerText = "0 字";
+
+            el.progText.innerText = `${currentIdx + 1} / ${shortAnswerData.length}`;
+            el.progBar.style.width = `${((currentIdx + 1) / shortAnswerData.length) * 100}%`;
+            el.jump.value = currentIdx + 1;
+            el.input.focus();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateCharCount() {
+            el.charCount.innerText = `${el.input.value.length} 字`;
+        }
+
+        function submitAnswer() {
+            if (submitted) return;
+            const userVal = el.input.value.trim();
+            const data = shortAnswerData[currentIdx];
+            
+            submitted = true;
+            el.userDisplay.innerText = userVal || "-- 未填写 --";
+            el.standardDisplay.innerHTML = data.a;
+            el.resultArea.classList.remove('hidden');
+            el.submitBtn.innerText = "已提交核对";
+            el.submitBtn.classList.replace('bg-orange-600', 'bg-slate-500');
+
+            setTimeout(() => {
+                el.resultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        function nextQuestion() {
+            if (currentIdx < shortAnswerData.length - 1) {
+                currentIdx++;
+                render();
+            } else {
+                alert("恭喜！你已完成所有简答题的复习。");
+            }
+        }
+
+        function prevQuestion() {
+            if (currentIdx > 0) {
+                currentIdx--;
+                render();
+            }
+        }
+
+        function jumpToQuestion() {
+            const val = parseInt(el.jump.value);
+            if (val >= 1 && val <= shortAnswerData.length) {
+                currentIdx = val - 1;
+                render();
+            }
+        }
+
+        window.onload = render;
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' && document.activeElement !== el.input) nextQuestion();
+            if (e.key === 'ArrowLeft' && document.activeElement !== el.input) prevQuestion();
+            if (e.ctrlKey && e.key === 'Enter') submitAnswer();
+        });
+    </script>
+</body>
+</html>
